@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 # Third-party imports
 from flask import Blueprint, render_template, request, redirect, url_for, flash, Response, current_app
 from flask_login import login_required, current_user
+from sqlalchemy import func
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -483,11 +484,11 @@ def download_requisition_history():
         from_datetime = datetime.combine(from_date, datetime.min.time())
         to_datetime = datetime.combine(to_date, datetime.max.time())
         
-        # Get approved requisitions within date range, scoped to the active
+        # Get approved/fulfilled requisitions within date range, scoped to the active
         # store/brand toggle for every role. Global View intentionally includes
         # all companies.
         requisition_query = Requisition.query.filter(
-            Requisition.status == 'approved',
+            func.lower(Requisition.status).in_(['approved', 'dispatched', 'partial', 'delivered']),
             Requisition.date_created >= from_datetime,
             Requisition.date_created <= to_datetime
         )
